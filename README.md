@@ -6,6 +6,7 @@
   <img src="https://img.shields.io/badge/AI-Gemini%20Flash-4285F4?style=for-the-badge&logo=google&logoColor=white"/>
   <img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white"/>
   <img src="https://img.shields.io/badge/Min%20SDK-26-brightgreen?style=for-the-badge"/>
+  <img src="https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge"/>
 </p>
 
 <p align="center">
@@ -162,7 +163,7 @@ app/src/main/java/com/muzaffer/bistai/
 
 ## 📄 Lisans
 
-Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır.
+Bu proje [GNU General Public License v3.0 (GPL-3.0)](LICENSE) ile lisanslanmıştır.
 
 ---
 
