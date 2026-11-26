@@ -1,5 +1,6 @@
 package com.muzaffer.bistai.data.remote
 
+import com.muzaffer.bistai.core.defaultBistSymbols
 import com.muzaffer.bistai.core.toCleanBistName
 import com.muzaffer.bistai.data.remote.dto.StockDto
 import com.muzaffer.bistai.domain.model.ChartData
@@ -8,15 +9,22 @@ import com.muzaffer.bistai.domain.model.ChartTimeRange
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.lastOrNull
 import javax.inject.Inject
 
 class RemoteStockDataSource @Inject constructor(
     private val api: YfApiService
 ) {
-    private val defaultBistSymbols = listOf(
-        "THYAO.IS", "GARAN.IS", "SISE.IS", "YKBNK.IS", "KCHOL.IS",
-        "EREGL.IS", "AKBNK.IS", "ASELS.IS", "BIMAS.IS", "TUPRS.IS",
-        "PGSUS.IS", "TOASO.IS", "FROTO.IS", "SAHOL.IS", "TAVHL.IS"
+    fun getStocksStream(
+        chunkSize: Int = 10,
+        chunkDelayMs: Long = 120L
+    ): Flow<List<StockDto>> = fetchChartsStream(
+        symbols = defaultBistSymbols,
+        chunkSize = chunkSize,
+        chunkDelayMs = chunkDelayMs
     )
 
     suspend fun getStocks(): List<StockDto> {
@@ -70,18 +78,53 @@ class RemoteStockDataSource @Inject constructor(
         return if (normalized.endsWith(".IS")) normalized else "$normalized.IS"
     }
 
-    private suspend fun fetchCharts(symbols: List<String>): List<StockDto> = coroutineScope {
-        if (symbols.isEmpty()) return@coroutineScope emptyList()
-
-        val results = symbols.map { yfSymbol ->
-            async { runCatching { fetchSingleChart(yfSymbol) } }
-        }.awaitAll()
-
-        val stocks = results.mapNotNull { it.getOrNull() }
-        if (stocks.isEmpty()) {
-            results.firstNotNullOfOrNull { it.exceptionOrNull() }?.let { throw it }
+    private fun fetchChartsStream(
+        symbols: List<String>,
+        chunkSize: Int = 10,
+        chunkDelayMs: Long = 120L
+    ): Flow<List<StockDto>> = flow {
+        if (symbols.isEmpty()) {
+            emit(emptyList())
+            return@flow
         }
-        stocks
+
+        val accumulated = mutableListOf<StockDto>()
+        val seenSymbols = mutableSetOf<String>()
+        var firstError: Throwable? = null
+
+        val chunks = symbols.chunked(chunkSize.coerceAtLeast(1))
+        chunks.forEachIndexed { index, chunk ->
+            val results = coroutineScope {
+                chunk.map { yfSymbol ->
+                    async { runCatching { fetchSingleChart(yfSymbol) } }
+                }.awaitAll()
+            }
+
+            if (firstError == null) {
+                firstError = results.firstNotNullOfOrNull { it.exceptionOrNull() }
+            }
+
+            val newItems = results.mapNotNull { it.getOrNull() }
+                .filter { seenSymbols.add(it.symbol) }
+
+            if (newItems.isNotEmpty()) {
+                accumulated.addAll(newItems)
+                emit(accumulated.toList())
+            }
+
+            if (index < chunks.lastIndex) {
+                delay(chunkDelayMs)
+            }
+        }
+
+        if (accumulated.isEmpty()) {
+            firstError?.let { throw it }
+            emit(emptyList())
+        }
+    }
+
+    private suspend fun fetchCharts(symbols: List<String>): List<StockDto> {
+        return fetchChartsStream(symbols).lastOrNull().orEmpty()
     }
 
     private suspend fun fetchSingleChart(yfSymbol: String): StockDto? {

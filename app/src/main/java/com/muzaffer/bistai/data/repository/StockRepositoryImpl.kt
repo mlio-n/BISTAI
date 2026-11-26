@@ -18,8 +18,9 @@ class StockRepositoryImpl @Inject constructor(
     override fun getStocks(): Flow<Resource<List<Stock>>> = flow {
         emit(Resource.Loading)
         try {
-            val dtos = remoteDataSource.getStocks()
-            emit(Resource.Success(dtos.toDomain()))
+            remoteDataSource.getStocksStream().collect { dtos ->
+                emit(Resource.Success(dtos.toDomain()))
+            }
         } catch (e: Exception) {
             emit(Resource.Error(message = e.localizedMessage ?: "Bilinmeyen hata", throwable = e))
         }

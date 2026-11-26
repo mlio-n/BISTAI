@@ -22,6 +22,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -78,6 +79,7 @@ class PortfolioViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(PortfolioUiState())
     val uiState: StateFlow<PortfolioUiState> = _uiState.asStateFlow()
 
+    private var stocksJob: Job? = null
     private var quickActionJob: Job? = null
     private var chartJob: Job? = null
     private var lastLoadedPortfolioKey: List<Pair<String, Double>>? = null
@@ -89,29 +91,28 @@ class PortfolioViewModel @Inject constructor(
     }
 
     fun loadStocks() {
-        viewModelScope.launch {
-            getStocksUseCase()
-                .onEach { resource ->
-                    _uiState.update { current ->
-                        when (resource) {
-                            is Resource.Loading -> current.copy(
-                                isLoading = true,
-                                errorMessage = null
-                            )
-                            is Resource.Success -> current.copy(
-                                isLoading = false,
-                                stocks = resource.data,
-                                errorMessage = null
-                            )
-                            is Resource.Error -> current.copy(
-                                isLoading = false,
-                                errorMessage = resource.message
-                            )
-                        }
+        stocksJob?.cancel()
+        stocksJob = getStocksUseCase()
+            .onEach { resource ->
+                _uiState.update { current ->
+                    when (resource) {
+                        is Resource.Loading -> current.copy(
+                            isLoading = true,
+                            errorMessage = null
+                        )
+                        is Resource.Success -> current.copy(
+                            isLoading = false,
+                            stocks = resource.data,
+                            errorMessage = null
+                        )
+                        is Resource.Error -> current.copy(
+                            isLoading = false,
+                            errorMessage = resource.message
+                        )
                     }
                 }
-                .launchIn(this)
-        }
+            }
+            .launchIn(viewModelScope)
     }
 
     private fun observeFavorites() {
@@ -185,16 +186,19 @@ class PortfolioViewModel @Inject constructor(
                 }
                 else -> {
                     val fetched = coroutineScope {
-                        owned.map { item ->
-                            async {
-                                val res = runCatching {
-                                    stockRepository.getStockChart(item.symbol, range)
-                                        .filter { it !is Resource.Loading }
-                                        .firstOrNull()
-                                }.getOrNull() as? Resource.Success
-                                item to res?.data
-                            }
-                        }.awaitAll()
+                        owned.chunked(5).flatMapIndexed { index, chunk ->
+                            if (index > 0) delay(120L)
+                            chunk.map { item ->
+                                async {
+                                    val res = runCatching {
+                                        stockRepository.getStockChart(item.symbol, range)
+                                            .filter { it !is Resource.Loading }
+                                            .firstOrNull()
+                                    }.getOrNull() as? Resource.Success
+                                    item to res?.data
+                                }
+                            }.awaitAll()
+                        }
                     }
                     val validPairs = fetched.mapNotNull { (item, chart) ->
                         chart?.takeIf { it.points.isNotEmpty() }?.let { item to it }
