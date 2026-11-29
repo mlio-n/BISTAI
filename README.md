@@ -1,12 +1,16 @@
+<p align="right">
+  <b>🇹🇷 Türkçe</b> | <a href="README.en.md">🇬🇧 English</a>
+</p>
+
 # 🤖 BISTAI — Yapay Zeka Destekli Borsa İstanbul Terminali
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Language-Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white"/>
-  <img src="https://img.shields.io/badge/AI-Gemini%20Flash-4285F4?style=for-the-badge&logo=google&logoColor=white"/>
-  <img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Min%20SDK-26-brightgreen?style=for-the-badge"/>
-  <img src="https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge"/>
+  <img src="[https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white](https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)"/>
+  <img src="[https://img.shields.io/badge/Language-Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white](https://img.shields.io/badge/Language-Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)"/>
+  <img src="[https://img.shields.io/badge/AI-Gemini%20Flash-4285F4?style=for-the-badge&logo=google&logoColor=white](https://img.shields.io/badge/AI-Gemini%20Flash-4285F4?style=for-the-badge&logo=google&logoColor=white)"/>
+  <img src="[https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)"/>
+  <img src="[https://img.shields.io/badge/Min%20SDK-26-brightgreen?style=for-the-badge](https://img.shields.io/badge/Min%20SDK-26-brightgreen?style=for-the-badge)"/>
+  <img src="[https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge](https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge)"/>
 </p>
 
 <p align="center">
@@ -23,7 +27,7 @@
 | 🤖 **BISTAI Analiz** | Google Gemini Flash ile haber + makro bağlam destekli tahmin analizi |
 | 🔥 **Merkezi Analiz Önbelleği** | Cloud Firestore (24 saat TTL) + Room yerel yedek önbelleği |
 | 📰 **Türkçe Ekonomi Haberleri** | TRT Haber Ekonomi RSS (`XmlPullParser`) ile güncel haber akışı |
-| 💼 **Portföy & Google Girişi** | Firebase Auth (Credential Manager) ve Cloud Firestore ile kişisel portföy takibi |
+| 🔐 **Çoklu Giriş Sistemi & Portföy** | E-posta/Şifre ile kayıt & giriş, Google Sign-In (Credential Manager) ve Cloud Firestore destekli kişisel portföy takibi |
 | 💬 **AI Sohbet** | Hem genel piyasa danışmanı hem hisse bazlı interaktif AI sohbeti |
 | ⭐ **İzleme Listesi** | Favori hisseleri Room veritabanında sakla |
 | 🌙 **Karanlık / Aydınlık Tema** | Material 3 ile tam tema desteği |
@@ -49,7 +53,7 @@
 ├── 🧠 AI               → Google Gemini Flash (REST API)
 ├── 📈 Hisse Fiyatları  → Yahoo Finance API (ücretsiz, key gerektirmez)
 ├── 📰 Haberler         → TRT Haber Ekonomi RSS (XmlPullParser)
-├── 🔥 Cloud & Auth     → Firebase Auth (Google Sign-In / Credential Manager) + Cloud Firestore
+├── 🔥 Cloud & Auth     → Firebase Auth (E-posta/Şifre & Google Sign-In / Credential Manager) + Cloud Firestore
 ├── 💾 Yerel Veritabanı → Room (StockDao + AnalysisCacheDao)
 ├── 💉 DI               → Dagger Hilt
 ├── 🌐 Network          → Retrofit 2 + OkHttp 4
@@ -87,7 +91,7 @@ echo "GEMINI_API_KEY=senin_api_anahtarin" >> local.properties
 |---|---|---|---|
 | **Yahoo Finance** | Hisse fiyatları | ✅ Sınırsız | ❌ Yok |
 | **TRT Haber Ekonomi RSS** | Türkçe ekonomi haberleri | ✅ Sınırsız | ❌ Yok |
-| **Firebase (Auth & Firestore)** | Google girişi, portföy & merkezi analiz havuzu | Spark/Blaze planı | ✅ `google-services.json` |
+| **Firebase (Auth & Firestore)** | E-posta/Şifre & Google girişi, portföy & merkezi analiz havuzu | Spark/Blaze planı | ✅ `google-services.json` |
 | **Google Gemini Flash** | AI analiz & sohbet | Ücretsiz kota / API planı | ✅ Gerekli |
 
 ---
@@ -158,6 +162,12 @@ app/src/main/java/com/muzaffer/bistai/
         ↓
 6. API başarısız olursa Öncelik 3: Room yerel önbelleğindeki son analiz gösterilir 🎯
 ```
+
+---
+
+## ⚠️ Yasal Uyarı
+
+> Bu uygulama ve içerdiği yapay zeka destekli analizler yalnızca **bilgilendirme ve eğitim amaçlıdır**. Burada yer alan hiçbir veri, yorum veya tahmin **yatırım tavsiyesi değildir (YTD)**. Yatırım kararlarınızı kendi araştırmanıza ve yetkili finansal danışmanlara dayanarak almanız önerilir.
 
 ---
 
