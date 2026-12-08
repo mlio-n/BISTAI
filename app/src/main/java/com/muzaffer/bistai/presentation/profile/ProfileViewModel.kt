@@ -3,6 +3,7 @@ package com.muzaffer.bistai.presentation.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.muzaffer.bistai.data.local.prefs.ApiKeyManager
+import com.muzaffer.bistai.data.local.prefs.PaperTradingConfigStore
 import com.muzaffer.bistai.data.local.prefs.ThemePreferencesManager
 import com.muzaffer.bistai.domain.model.AppThemeMode
 import com.muzaffer.bistai.domain.model.User
@@ -27,7 +28,11 @@ data class ProfileUiState(
     val passwordInput: String = "",
     val isAuthLoading: Boolean = false,
     val authErrorMessage: String? = null,
-    val themeMode: AppThemeMode = AppThemeMode.SYSTEM
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val paperBaseUrlInput: String = "",
+    val paperApiKeyInput: String = "",
+    val isPaperApiKeySaved: Boolean = false,
+    val paperSettingsStatusMessage: String? = null
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -37,13 +42,17 @@ class ProfileViewModel @Inject constructor(
     private val portfolioRepository: PortfolioRepository,
     private val watchlistRepository: WatchlistRepository,
     private val apiKeyManager: ApiKeyManager,
-    private val themePreferencesManager: ThemePreferencesManager
+    private val themePreferencesManager: ThemePreferencesManager,
+    private val paperTradingConfigStore: PaperTradingConfigStore
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
         ProfileUiState(
             apiKeyInput = apiKeyManager.getUserApiKey(),
-            isCustomApiKeySaved = apiKeyManager.getUserApiKey().isNotBlank()
+            isCustomApiKeySaved = apiKeyManager.getUserApiKey().isNotBlank(),
+            paperBaseUrlInput = paperTradingConfigStore.getBaseUrl(),
+            paperApiKeyInput = paperTradingConfigStore.getApiKey(),
+            isPaperApiKeySaved = paperTradingConfigStore.getApiKey().isNotBlank()
         )
     )
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
@@ -52,6 +61,7 @@ class ProfileViewModel @Inject constructor(
         observeUserAndCounts()
         observeApiKey()
         observeThemeMode()
+        observePaperTradingConfig()
     }
 
     private fun observeUserAndCounts() {
@@ -106,6 +116,20 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             themePreferencesManager.themeMode.collect { mode ->
                 _uiState.update { it.copy(themeMode = mode) }
+            }
+        }
+    }
+
+    private fun observePaperTradingConfig() {
+        viewModelScope.launch {
+            paperTradingConfigStore.config.collect { cfg ->
+                _uiState.update {
+                    it.copy(
+                        paperBaseUrlInput = cfg.baseUrl,
+                        paperApiKeyInput = cfg.apiKey,
+                        isPaperApiKeySaved = cfg.apiKey.isNotBlank()
+                    )
+                }
             }
         }
     }
@@ -209,5 +233,31 @@ class ProfileViewModel @Inject constructor(
 
     fun clearStatusMessage() {
         _uiState.update { it.copy(statusMessage = null) }
+    }
+
+    fun onPaperBaseUrlChange(newValue: String) {
+        _uiState.update { it.copy(paperBaseUrlInput = newValue, paperSettingsStatusMessage = null) }
+    }
+
+    fun onPaperApiKeyChange(newValue: String) {
+        _uiState.update { it.copy(paperApiKeyInput = newValue, paperSettingsStatusMessage = null) }
+    }
+
+    fun savePaperSettings() {
+        val baseUrl = _uiState.value.paperBaseUrlInput
+        val apiKey = _uiState.value.paperApiKeyInput
+        paperTradingConfigStore.saveConnectionConfig(baseUrl, apiKey)
+        _uiState.update {
+            it.copy(
+                paperBaseUrlInput = paperTradingConfigStore.getBaseUrl(),
+                paperApiKeyInput = paperTradingConfigStore.getApiKey(),
+                isPaperApiKeySaved = paperTradingConfigStore.getApiKey().isNotBlank(),
+                paperSettingsStatusMessage = "Paper Trading bağlantı ayarları kaydedildi."
+            )
+        }
+    }
+
+    fun clearPaperSettingsStatus() {
+        _uiState.update { it.copy(paperSettingsStatusMessage = null) }
     }
 }

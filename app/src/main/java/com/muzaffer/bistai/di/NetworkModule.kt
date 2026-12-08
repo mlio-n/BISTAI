@@ -1,7 +1,11 @@
 package com.muzaffer.bistai.di
 
 import com.muzaffer.bistai.core.Constants
+import com.muzaffer.bistai.data.local.prefs.PaperTradingConfigStore
+import com.muzaffer.bistai.data.remote.PaperTradingApi
 import com.muzaffer.bistai.data.remote.StockApiService
+import com.muzaffer.bistai.data.remote.YfApiService
+import com.muzaffer.bistai.data.remote.paper.PaperTradingInterceptor
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -14,10 +18,13 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Qualifier
 import javax.inject.Singleton
 
-/** Yahoo Finance için özel Qualifier — Hilt'e hangi OkHttpClient'i vereceğini söyler */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class YfHttpClient
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class PaperTradingHttpClient
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -30,7 +37,6 @@ object NetworkModule {
             level = HttpLoggingInterceptor.Level.BODY
         }
 
-    /** Genel API istemcisi */
     @Provides
     @Singleton
     fun provideOkHttpClient(
@@ -50,10 +56,6 @@ object NetworkModule {
             .writeTimeout(30, TimeUnit.SECONDS)
             .build()
 
-    /**
-     * Yahoo Finance için özel OkHttpClient.
-     * Yahoo Finance, browser olmayan User-Agent'ları bloklıyor.
-     */
     @Provides
     @Singleton
     @YfHttpClient
@@ -68,8 +70,8 @@ object NetworkModule {
                         .addHeader(
                             "User-Agent",
                             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
-                            "AppleWebKit/537.36 (KHTML, like Gecko) " +
-                            "Chrome/120.0.0.0 Safari/537.36"
+                                "AppleWebKit/537.36 (KHTML, like Gecko) " +
+                                "Chrome/120.0.0.0 Safari/537.36"
                         )
                         .addHeader("Referer", "https://finance.yahoo.com")
                         .addHeader("Accept", "application/json")
@@ -79,6 +81,27 @@ object NetworkModule {
             }
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
+            .build()
+
+    @Provides
+    @Singleton
+    fun providePaperTradingInterceptor(
+        configStore: PaperTradingConfigStore
+    ): PaperTradingInterceptor = PaperTradingInterceptor(configStore)
+
+    @Provides
+    @Singleton
+    @PaperTradingHttpClient
+    fun providePaperTradingOkHttpClient(
+        loggingInterceptor: HttpLoggingInterceptor,
+        paperTradingInterceptor: PaperTradingInterceptor
+    ): OkHttpClient =
+        OkHttpClient.Builder()
+            .addInterceptor(paperTradingInterceptor)
+            .addInterceptor(loggingInterceptor)
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
             .build()
 
     @Provides
@@ -99,11 +122,23 @@ object NetworkModule {
     @Singleton
     fun provideYfApiService(
         @YfHttpClient yfClient: OkHttpClient
-    ): com.muzaffer.bistai.data.remote.YfApiService =
+    ): YfApiService =
         Retrofit.Builder()
             .baseUrl(Constants.YF_BASE_URL)
             .client(yfClient)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-            .create(com.muzaffer.bistai.data.remote.YfApiService::class.java)
+            .create(YfApiService::class.java)
+
+    @Provides
+    @Singleton
+    fun providePaperTradingApi(
+        @PaperTradingHttpClient paperClient: OkHttpClient
+    ): PaperTradingApi =
+        Retrofit.Builder()
+            .baseUrl(Constants.PAPER_TRADING_DEFAULT_BASE_URL)
+            .client(paperClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(PaperTradingApi::class.java)
 }

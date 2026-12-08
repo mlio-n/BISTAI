@@ -1,11 +1,15 @@
 package com.muzaffer.bistai.di
 
+import com.muzaffer.bistai.data.local.prefs.PaperTradingConfigStore
+import com.muzaffer.bistai.data.local.prefs.PaperTradingPrefsManager
 import com.muzaffer.bistai.data.repository.AnalysisRepositoryImpl
 import com.muzaffer.bistai.data.repository.AuthRepositoryImpl
+import com.muzaffer.bistai.data.repository.PaperTradingRepositoryImpl
 import com.muzaffer.bistai.data.repository.PortfolioRepositoryImpl
 import com.muzaffer.bistai.data.repository.StockRepositoryImpl
 import com.muzaffer.bistai.domain.repository.AnalysisRepository
 import com.muzaffer.bistai.domain.repository.AuthRepository
+import com.muzaffer.bistai.domain.repository.PaperTradingRepository
 import com.muzaffer.bistai.domain.repository.PortfolioRepository
 import com.muzaffer.bistai.domain.repository.StockRepository
 import dagger.Binds
@@ -41,4 +45,16 @@ abstract class RepositoryModule {
     abstract fun bindPortfolioRepository(
         impl: PortfolioRepositoryImpl
     ): PortfolioRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPaperTradingConfigStore(
+        impl: PaperTradingPrefsManager
+    ): PaperTradingConfigStore
+
+    @Binds
+    @Singleton
+    abstract fun bindPaperTradingRepository(
+        impl: PaperTradingRepositoryImpl
+    ): PaperTradingRepository
 }

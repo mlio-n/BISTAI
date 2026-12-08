@@ -53,6 +53,7 @@ fun ProfileScreen(
     val activeUser = authState.user ?: uiState.user
     var showPassword by remember { mutableStateOf(false) }
     var showApiKeySheet by remember { mutableStateOf(false) }
+    var showPaperConfigSheet by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -82,6 +83,14 @@ fun ProfileScreen(
                 ThemeSelectorSection(
                     selectedMode = uiState.themeMode,
                     onSelectMode = viewModel::setThemeMode
+                )
+
+                PaperTradingSettingsSection(
+                    isApiKeySaved = uiState.isPaperApiKeySaved,
+                    onOpenSettings = {
+                        viewModel.clearPaperSettingsStatus()
+                        showPaperConfigSheet = true
+                    }
                 )
 
                 Column(
@@ -340,6 +349,14 @@ fun ProfileScreen(
                     onSelectMode = viewModel::setThemeMode
                 )
 
+                PaperTradingSettingsSection(
+                    isApiKeySaved = uiState.isPaperApiKeySaved,
+                    onOpenSettings = {
+                        viewModel.clearPaperSettingsStatus()
+                        showPaperConfigSheet = true
+                    }
+                )
+
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "YAPAY ZEKA",
@@ -392,6 +409,160 @@ fun ProfileScreen(
             onClear = viewModel::clearApiKey,
             onDismiss = { showApiKeySheet = false }
         )
+    }
+
+    if (showPaperConfigSheet) {
+        PaperTradingConfigBottomSheet(
+            baseUrlInput = uiState.paperBaseUrlInput,
+            apiKeyInput = uiState.paperApiKeyInput,
+            statusMessage = uiState.paperSettingsStatusMessage,
+            onBaseUrlChange = viewModel::onPaperBaseUrlChange,
+            onApiKeyChange = viewModel::onPaperApiKeyChange,
+            onSave = viewModel::savePaperSettings,
+            onDismiss = { showPaperConfigSheet = false }
+        )
+    }
+}
+
+@Composable
+private fun PaperTradingSettingsSection(
+    isApiKeySaved: Boolean,
+    onOpenSettings: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = "SANAL PORTFÖY",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        HorizontalDivider(
+            color = MaterialTheme.colorScheme.outline,
+            thickness = 0.5.dp
+        )
+        SettingsRow(
+            label = "Paper Trading API",
+            value = if (isApiKeySaved) "Ayarlandı" else "Ayarla",
+            showChevron = true,
+            onClick = onOpenSettings
+        )
+        HorizontalDivider(
+            color = MaterialTheme.colorScheme.outline,
+            thickness = 0.5.dp
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PaperTradingConfigBottomSheet(
+    baseUrlInput: String,
+    apiKeyInput: String,
+    statusMessage: String?,
+    onBaseUrlChange: (String) -> Unit,
+    onApiKeyChange: (String) -> Unit,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var showApiKey by remember { mutableStateOf(false) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Paper Trading API",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Kapat",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Text(
+                text = "Bağlantı URL ve X-Api-Key bilgisi bu cihazda şifreli saklanır.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            OutlinedTextField(
+                value = baseUrlInput,
+                onValueChange = onBaseUrlChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Base URL") },
+                placeholder = { Text("http://10.0.2.2:5245/", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Next
+                ),
+                shape = RoundedCornerShape(12.dp),
+                colors = profileTextFieldColors()
+            )
+
+            OutlinedTextField(
+                value = apiKeyInput,
+                onValueChange = onApiKeyChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("X-Api-Key") },
+                placeholder = { Text("dev-bistai-trader-key", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                singleLine = true,
+                visualTransformation = if (showApiKey) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { showApiKey = !showApiKey }) {
+                        Icon(
+                            imageVector = if (showApiKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = if (showApiKey) "Gizle" else "Göster"
+                        )
+                    }
+                },
+                shape = RoundedCornerShape(12.dp),
+                colors = profileTextFieldColors()
+            )
+
+            statusMessage?.let { msg ->
+                Text(
+                    text = msg,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            Button(
+                onClick = onSave,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text("Kaydet", fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }
 

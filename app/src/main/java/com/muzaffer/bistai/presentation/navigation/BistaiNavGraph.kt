@@ -27,6 +27,7 @@ import com.muzaffer.bistai.presentation.aichat.AiChatScreen
 import com.muzaffer.bistai.presentation.auth.AuthViewModel
 import com.muzaffer.bistai.presentation.auth.LoginScreen
 import com.muzaffer.bistai.presentation.favorites.FavoritesScreen
+import com.muzaffer.bistai.presentation.papertrading.PaperTradingScreen
 import com.muzaffer.bistai.presentation.portfolio.PortfolioScreen
 import com.muzaffer.bistai.presentation.profile.ProfileScreen
 import com.muzaffer.bistai.presentation.stockdetail.StockDetailScreen
@@ -114,10 +115,11 @@ private fun HomeScreen(
             beyondViewportPageCount = 1
         ) { page ->
             when (tabs[page]) {
-                BottomNavItem.PORTFOLIO -> PortfolioScreen(onStockClick = onStockClick)
-                BottomNavItem.FAVORITES -> FavoritesScreen(onStockClick = onStockClick)
-                BottomNavItem.AI_CHAT   -> AiChatScreen()
-                BottomNavItem.PROFILE   -> ProfileScreen(
+                BottomNavItem.PORTFOLIO     -> PortfolioScreen(onStockClick = onStockClick)
+                BottomNavItem.PAPER_TRADING -> PaperTradingScreen()
+                BottomNavItem.FAVORITES     -> FavoritesScreen(onStockClick = onStockClick)
+                BottomNavItem.AI_CHAT       -> AiChatScreen()
+                BottomNavItem.PROFILE       -> ProfileScreen(
                     authViewModel = authViewModel,
                     onNavigateToLogin = onNavigateToLogin
                 )
